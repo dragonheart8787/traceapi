@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+traceapi_home
+*.egg-info
+.coverage
+htmlcov
+dist
+build

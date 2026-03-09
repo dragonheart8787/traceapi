@@ -1,0 +1,86 @@
+# TraceAPI — 可擴展堆疊：API、Celery workers、Scheduler、Redis、PostgreSQL、MinIO
+# 使用方式：docker compose up -d
+# API: http://localhost:8787  |  MinIO: http://localhost:9001
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: traceapi
+      POSTGRES_PASSWORD: traceapi
+      POSTGRES_DB: traceapi
+    ports: ["5432:5432"]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U traceapi"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio_data:/data]
+    profiles:
+      - s3
+
+  api:
+    build: .
+    ports: ["8787:8787"]
+    environment:
+      TRACEAPI_DB_URL_OVERRIDE: postgresql+asyncpg://traceapi:traceapi@postgres:5432/traceapi
+      TRACEAPI_REDIS_URL: redis://redis:6379/0
+      TRACEAPI_USE_CELERY_WORKER: "true"
+      TRACEAPI_STORAGE_BACKEND: filesystem
+    volumes: [traceapi_data:/data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    command: traceapi serve --host 0.0.0.0 --workers 2
+
+  celery-worker:
+    build: .
+    environment:
+      TRACEAPI_DB_URL_OVERRIDE: postgresql+asyncpg://traceapi:traceapi@postgres:5432/traceapi
+      TRACEAPI_REDIS_URL: redis://redis:6379/0
+      TRACEAPI_STORAGE_BACKEND: filesystem
+    volumes: [traceapi_data:/data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    command: traceapi celery-worker
+    deploy:
+      replicas: 2
+
+  scheduler:
+    build: .
+    environment:
+      TRACEAPI_DB_URL_OVERRIDE: postgresql+asyncpg://traceapi:traceapi@postgres:5432/traceapi
+      TRACEAPI_REDIS_URL: redis://redis:6379/0
+      TRACEAPI_USE_CELERY_WORKER: "true"
+      TRACEAPI_STORAGE_BACKEND: filesystem
+    volumes: [traceapi_data:/data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    command: traceapi scheduler
+    deploy:
+      replicas: 1
+
+volumes:
+  postgres_data:
+  traceapi_data:
+  minio_data:

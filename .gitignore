@@ -1,0 +1,29 @@
+# Python
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.egg-info
+.eggs
+dist
+build
+*.egg
+
+# Testing / Coverage
+.pytest_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# TraceAPI runtime
+traceapi_home
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

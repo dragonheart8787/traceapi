@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://traceapi.dev/schemas/manifest/1.1",
+  "title": "TraceAPI Proof Bundle Manifest 1.1",
+  "description": "Manifest for .proof.zip bundle format version 1.1 — adds base_proof_sha256, evidence_level",
+  "type": "object",
+  "required": ["bundle_format_version", "proof_id", "created_at", "proof_sha256"],
+  "additionalProperties": true,
+  "properties": {
+    "bundle_format_version": { "type": "string", "enum": ["1.0", "1.1"] },
+    "schema_version": { "type": "string", "enum": ["1.0", "1.1"] },
+    "proof_id": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string" },
+    "source": { "type": "string" },
+    "base_proof_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "evidence_level": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "snapshot": { "type": "object" },
+    "pipeline": { "type": "object" },
+    "run": { "type": "object" },
+    "steps": { "type": "array" },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "sha256", "size_bytes", "cas_path"],
+        "properties": {
+          "type": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "cas_path": { "type": "string" }
+        }
+      }
+    },
+    "diffs": { "type": "array" },
+    "toolchain": { "type": "object" },
+    "proof_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}
